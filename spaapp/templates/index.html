@@ -1,0 +1,128 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Trang chủ - Quán Spa thiên đường{% endblock %}
+
+{% block content %}
+
+<section id="services" class="py-5 bg-white">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+            <div>
+                <span class="badge rounded-pill bg-warning text-dark px-3 py-2 mb-2">Bảng giá dịch vụ</span>
+                <h2 class="fw-bold mb-0">Các dịch vụ hiện có</h2>
+            </div>
+
+            <form method="get" action="/#services" class="d-flex gap-2">
+                {% if category %}
+                    <input type="hidden" name="category" value="{{ category }}">
+                {% endif %}
+                <input type="text" name="kw" value="{{ kw }}" class="form-control rounded-pill" placeholder="Tìm tên dịch vụ...">
+                <button type="submit" class="btn btn-danger rounded-pill px-4">Tìm</button>
+                {% if kw or category %}
+                    <a href="/#services" class="btn btn-outline-secondary rounded-pill">Tất cả</a>
+                {% endif %}
+            </form>
+        </div>
+
+        {% if services %}
+        <div class="row g-4">
+            {% for s in services %}
+            {% set header_cls = 'bg-danger text-white' if s.nhom == 'Facial' else ('bg-success text-white' if s.nhom == 'Head Spa' else ('bg-warning text-dark' if s.nhom == 'Body' else 'bg-info text-dark')) %}
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 rounded-3 shadow-sm border">
+                    <div class="card-header {{ header_cls }} bg-gradient d-flex justify-content-between align-items-center py-3">
+                        <span class="badge bg-dark">{{ s.ma_dich_vu }}</span>
+                        <span class="fw-bold small">{{ s.nhom }}</span>
+                    </div>
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title fw-bold mb-2">{{ s.ten_dich_vu }}</h5>
+                        <p class="card-text small text-muted flex-grow-1">{{ s.mo_ta }}</p>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
+                            <span class="small text-muted">Thời lượng: <strong>{{ s.thoi_luong }} phút</strong></span>
+                            <span class="fs-5 fw-bold text-danger">{{ "{:,.0f}".format(s.gia) }}đ</span>
+                        </div>
+                        <a href="#booking" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">Chọn đặt lịch</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if pages > 1 %}
+        <nav class="mt-4 d-flex justify-content-center">
+            <ul class="pagination">
+                {% for i in range(1, pages + 1) %}
+                <li class="page-item {% if i == current_page %}active{% endif %}">
+                    <a class="page-link" href="/?page={{ i }}{% if kw %}&kw={{ kw }}{% endif %}{% if category %}&category={{ category }}{% endif %}#services">{{ i }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="alert alert-warning rounded-3">Không tìm thấy dịch vụ phù hợp.</div>
+        {% endif %}
+    </div>
+</section>
+
+<section id="booking" class="py-5 bg-light border-top">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 rounded-3 shadow-lg overflow-hidden">
+                    <div class="card-header bg-danger bg-gradient text-white text-center py-4 border-0">
+                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 mb-2">Đặt lịch trực tuyến</span>
+                        <h2 class="fw-bold mb-1">Giữ chỗ trải nghiệm ngay hôm nay</h2>
+                        <p class="small mb-0">
+                            Chọn dịch vụ và khung giờ phù hợp — Lễ tân sẽ xác nhận và gửi thông báo qua email.
+                        </p>
+                    </div>
+
+                    <div class="card-body p-4 p-md-5 bg-white">
+                        {% if booking_msg %}
+                            <div class="alert alert-success rounded-3">{{ booking_msg }}</div>
+                        {% endif %}
+
+                        <form method="post" action="/#booking">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Họ và tên</label>
+                                    <input type="text" name="ten_khach" class="form-control" placeholder="VD: Trần Thu Hằng" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Số điện thoại</label>
+                                    <input type="text" name="sdt" class="form-control" placeholder="VD: 0901 234 567" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Email nhận xác nhận</label>
+                                    <input type="email" name="email" class="form-control" placeholder="email@example.com">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Dịch vụ mong muốn</label>
+                                    <select name="dich_vu" class="form-select" required>
+                                        {% for s in all_services %}
+                                            <option value="{{ s.ten_dich_vu }}">{{ s.ma_dich_vu }} - {{ s.ten_dich_vu }} ({{ "{:,.0f}".format(s.gia) }}đ)</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Ngày &amp; Giờ hẹn</label>
+                                    <input type="datetime-local" name="thoi_gian" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Ghi chú (tình trạng da / yêu cầu)</label>
+                                    <input type="text" name="ghi_chu" class="form-control" placeholder="VD: Da nhạy cảm...">
+                                </div>
+                                <div class="col-12 text-center mt-4">
+                                    <button type="submit" class="btn btn-danger btn-lg rounded-pill px-5 fw-semibold">Gửi yêu cầu đặt lịch</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
