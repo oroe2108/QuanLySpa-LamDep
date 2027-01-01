@@ -10,11 +10,37 @@
             <ul class="navbar-nav mx-auto mb-2 mb-lg-0 fw-semibold">
                 <li class="nav-item"><a class="nav-link" href="/">Trang chủ</a></li>
                 <li class="nav-item"><a class="nav-link" href="/#services">Dịch vụ</a></li>
-                <li class="nav-item"><a class="nav-link" href="/#booking">Đặt lịch</a></li>
+                <li class="nav-item"><a class="nav-link" href="/booking">Đặt lịch</a></li>
+                {% if current_user %}
+                    {% if current_user.vai_tro == VaiTro.KHACH_HANG %}
+                    <li class="nav-item"><a class="nav-link" href="/my-appointments">Lịch hẹn của tôi</a></li>
+                    {% endif %}
+                    {% if current_user.vai_tro in (VaiTro.LE_TAN, VaiTro.QUAN_LY) %}
+                    <li class="nav-item"><a class="nav-link" href="/reception/appointments">Quản lý lịch hẹn</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/reception/walk-in">Đặt tại quầy</a></li>
+                    {% endif %}
+                    {% if current_user.vai_tro == VaiTro.KY_THUAT_VIEN %}
+                    <li class="nav-item"><a class="nav-link" href="/technician/schedule">Lịch phân công</a></li>
+                    {% endif %}
+                {% endif %}
             </ul>
-            <div class="d-flex gap-2 align-items-center">
-                <a href="/#booking" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">Book lịch ngay</a>
-                <a href="/login" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">Đăng nhập</a>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <a href="/booking" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">Book lịch ngay</a>
+                {% if current_user %}
+                    <div class="dropdown">
+                        <button class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            {{ current_user.ho_ten }} ({{ current_user.vai_tro.label }})
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" href="/change-password">Đổi mật khẩu</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="/logout">Đăng xuất</a></li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a href="/login" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">Đăng nhập</a>
+                    <a href="/register" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">Đăng ký</a>
+                {% endif %}
             </div>
         </div>
     </div>

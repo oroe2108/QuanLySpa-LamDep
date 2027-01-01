@@ -1,0 +1,101 @@
+{% extends 'layout/form_card.html' %}
+
+{% block card_body %}
+    {% block booking_intro %}{% endblock %}
+
+    <form method="post" action="{% block booking_form_action %}{% endblock %}">
+        {% block booking_fields %}{% endblock %}
+
+        <div class="mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <label class="form-label fw-semibold mb-0">Chọn dịch vụ (có thể chọn nhiều dịch vụ)</label>
+            <span class="small text-muted">
+                Đã chọn: <strong id="selected-count">0</strong> |
+                Tổng thời lượng: <strong id="selected-duration">0 phút</strong> |
+                Tạm tính: <strong class="text-danger" id="selected-total">0đ</strong>
+                <span id="estimated-end-wrap" class="d-none"> | Dự kiến xong: <strong id="estimated-end"></strong></span>
+            </span>
+        </div>
+
+        <div class="row g-2 mb-3">
+            {% for s in services %}
+            {% set checked = s.id in selected_ids %}
+            <div class="col-md-6">
+                <label class="border rounded-3 p-3 d-flex align-items-start gap-2 h-100 bg-light service-option" style="cursor: pointer;">
+                    <input class="form-check-input mt-1 service-checkbox"
+                           type="checkbox"
+                           name="service_ids"
+                           value="{{ s.id }}"
+                           data-duration="{{ s.thoi_luong }}"
+                           data-price="{{ s.gia }}"
+                           {% if checked %}checked{% endif %}>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">{{ s.ten_dich_vu }}</span>
+                            <span class="badge bg-secondary">{{ s.dich_vu_id }}</span>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Nhóm: {{ s.nhom }} &bull; {{ s.thoi_luong }} phút &bull;
+                            <strong class="text-danger">{{ "{:,.0f}".format(s.gia) }}đ</strong>
+                        </div>
+                    </div>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="mt-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            {% block booking_actions %}{% endblock %}
+        </div>
+    </form>
+
+    <script>
+    (function () {
+        function updateBookingSummary() {
+            const checkboxes = document.querySelectorAll('.service-checkbox');
+            let count = 0;
+            let totalMinutes = 0;
+            let totalPrice = 0;
+
+            checkboxes.forEach(function (cb) {
+                if (cb.checked) {
+                    count += 1;
+                    totalMinutes += parseInt(cb.dataset.duration || '0', 10);
+                    totalPrice += parseFloat(cb.dataset.price || '0');
+                }
+            });
+
+            document.getElementById('selected-count').textContent = count;
+            document.getElementById('selected-duration').textContent = totalMinutes + ' phút';
+            document.getElementById('selected-total').textContent = totalPrice.toLocaleString('vi-VN') + 'đ';
+
+            const timeInput = document.querySelector('input[name="thoi_gian"]');
+            const endWrap = document.getElementById('estimated-end-wrap');
+            const endEl = document.getElementById('estimated-end');
+            if (timeInput && timeInput.value && totalMinutes > 0) {
+                const start = new Date(timeInput.value);
+                if (!isNaN(start.getTime())) {
+                    const end = new Date(start.getTime() + totalMinutes * 60000);
+                    const hh = String(end.getHours()).padStart(2, '0');
+                    const mm = String(end.getMinutes()).padStart(2, '0');
+                    endEl.textContent = hh + ':' + mm;
+                    endWrap.classList.remove('d-none');
+                    return;
+                }
+            }
+            endWrap.classList.add('d-none');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.service-checkbox').forEach(function (cb) {
+                cb.addEventListener('change', updateBookingSummary);
+            });
+            const timeInput = document.querySelector('input[name="thoi_gian"]');
+            if (timeInput) {
+                timeInput.addEventListener('input', updateBookingSummary);
+                timeInput.addEventListener('change', updateBookingSummary);
+            }
+            updateBookingSummary();
+        });
+    })();
+    </script>
+{% endblock %}

@@ -1,0 +1,230 @@
+{% extends 'layout/page.html' %}
+
+{% block title %}Chi tiết lịch hẹn {{ lich_hen.ma_lich_hen }} - Spa Thiên Đường{% endblock %}
+
+{% block page_badge %}
+    <a href="{{ url_for('booking.reception_appointments') }}" class="text-decoration-none small text-muted">&larr; Quay lại danh sách lịch hẹn</a>
+{% endblock %}
+{% block page_title %}
+    Lịch hẹn {{ lich_hen.ma_lich_hen }}
+    <span class="badge {{ lich_hen.trang_thai.badge_class }} rounded-pill fs-6 align-middle">{{ lich_hen.trang_thai.label }}</span>
+{% endblock %}
+{% block page_actions %}
+    {% if lich_hen.co_the_dieu_chinh %}
+    <a href="{{ url_for('booking.reception_edit_appointment', lich_hen_id=lich_hen.id) }}" class="btn btn-outline-dark rounded-pill px-4 fw-semibold">
+        Điều chỉnh lịch hẹn
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block page_body %}
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card border-0 rounded-3 shadow-sm mb-4 bg-white">
+                <div class="card-header bg-white fw-bold py-3">Thông tin lịch hẹn &amp; Khách hàng</div>
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <dt class="col-5 text-muted">Khách hàng</dt>
+                        <dd class="col-7 fw-semibold">{{ lich_hen.khach_hang.ho_ten }}</dd>
+
+                        <dt class="col-5 text-muted">Số điện thoại</dt>
+                        <dd class="col-7">{{ lich_hen.khach_hang.sdt }}</dd>
+
+                        <dt class="col-5 text-muted">Email</dt>
+                        <dd class="col-7">{{ lich_hen.khach_hang.email or 'Chưa cung cấp' }}</dd>
+
+                        <dt class="col-5 text-muted">Hình thức đặt</dt>
+                        <dd class="col-7">{{ lich_hen.hinh_thuc_dat.label }}</dd>
+
+                        <dt class="col-5 text-muted">Thời gian</dt>
+                        <dd class="col-7 fw-semibold">
+                            {{ lich_hen.bat_dau.strftime('%H:%M') }} - {{ lich_hen.ket_thuc.strftime('%H:%M') }}
+                            ({{ lich_hen.bat_dau.strftime('%d/%m/%Y') }})
+                        </dd>
+
+                        <dt class="col-5 text-muted">Kỹ thuật viên</dt>
+                        <dd class="col-7 fw-semibold">
+                            {{ lich_hen.ky_thuat_vien.ho_ten if lich_hen.ky_thuat_vien else 'Chưa phân công' }}
+                        </dd>
+
+                        <dt class="col-5 text-muted">Ghi chú khách</dt>
+                        <dd class="col-7">{{ lich_hen.ghi_chu or 'Không có' }}</dd>
+
+                        {% if lich_hen.ly_do_tu_choi %}
+                        <dt class="col-5 text-danger">Lý do từ chối / hủy</dt>
+                        <dd class="col-7 text-danger">{{ lich_hen.ly_do_tu_choi }}</dd>
+                        {% endif %}
+                    </dl>
+
+                    <hr>
+                    <h6 class="fw-bold small mb-2">Dịch vụ đã chọn ({{ lich_hen.tong_thoi_luong }} phút)</h6>
+                    <ul class="list-group list-group-flush small mb-2">
+                        {% for ct in lich_hen.chi_tiets %}
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>{{ ct.dich_vu.ten_dich_vu if ct.dich_vu else 'Dịch vụ' }} ({{ ct.thoi_luong_du_kien }}p)</span>
+                            <span class="fw-semibold">{{ "{:,.0f}".format(ct.tinhTamTinh()) }}đ</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="d-flex justify-content-between fw-bold">
+                        <span>Tổng tạm tính</span>
+                        <span class="text-danger fs-5">{{ "{:,.0f}".format(lich_hen.tong_tam_tinh) }}đ</span>
+                    </div>
+                </div>
+            </div>
+
+            {% if lich_hen.trang_thai in (TrangThaiLichHen.DA_XAC_NHAN, TrangThaiLichHen.DANG_THUC_HIEN) %}
+            <div class="card border-0 rounded-3 shadow-sm mb-4 bg-white">
+                <div class="card-header bg-white fw-bold py-3">Cập nhật tiến độ</div>
+                <div class="card-body d-flex gap-2">
+                    {% if lich_hen.trang_thai == TrangThaiLichHen.DA_XAC_NHAN %}
+                    <form method="post" action="{{ url_for('booking.update_progress_view', lich_hen_id=lich_hen.id) }}">
+                        <input type="hidden" name="trang_thai" value="{{ TrangThaiLichHen.DANG_THUC_HIEN.value }}">
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3">Bắt đầu thực hiện</button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('booking.update_progress_view', lich_hen_id=lich_hen.id) }}">
+                        <input type="hidden" name="trang_thai" value="{{ TrangThaiLichHen.HOAN_THANH.value }}">
+                        <button type="submit" class="btn btn-info btn-sm rounded-pill px-3">Đánh dấu hoàn thành</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 rounded-3 shadow-sm mb-4 bg-white">
+                <div class="card-header bg-white fw-bold py-3">
+                    Phân công kỹ thuật viên &amp; Xác nhận lịch hẹn
+                </div>
+                <div class="card-body">
+                    <h6 class="small fw-semibold text-muted mb-2">
+                        Kiểm tra khả dụng theo khung giờ {{ lich_hen.bat_dau.strftime('%H:%M') }} - {{ lich_hen.ket_thuc.strftime('%H:%M') }}
+                        ngày {{ lich_hen.bat_dau.strftime('%d/%m/%Y') }}
+                    </h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm table-bordered align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Kỹ thuật viên</th>
+                                    <th>Chuyên môn</th>
+                                    <th>Khách trong ngày</th>
+                                    <th>Kiểm tra điều kiện</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in availability %}
+                                <tr class="{% if not item.kha_dung %}table-warning{% endif %}">
+                                    <td class="fw-semibold">
+                                        {{ item.ktv.ma_nv }} - {{ item.ktv.ho_ten }}
+                                        {% if lich_hen.ky_thuat_vien_id == item.ktv.id %}
+                                            <span class="badge bg-primary">Đang chọn</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.ktv.chuyen_mon or 'Đa năng' }}</td>
+                                    <td>{{ item.so_khach }} / {{ item.gioi_han }}</td>
+                                    <td>
+                                        {% if item.kha_dung %}
+                                            <span class="text-success fw-semibold">{{ item.ly_do }}</span>
+                                        {% else %}
+                                            <span class="text-danger fw-semibold">{{ item.ly_do }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if lich_hen.co_the_dieu_chinh %}
+                    <form method="post" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Chọn kỹ thuật viên</label>
+                            <select name="ky_thuat_vien_id" class="form-select">
+                                <option value="">-- Chọn kỹ thuật viên --</option>
+                                {% for item in availability %}
+                                <option value="{{ item.ktv.id }}"
+                                        {% if lich_hen.ky_thuat_vien_id == item.ktv.id %}selected{% endif %}>
+                                    {{ item.ktv.ma_nv }} - {{ item.ktv.ho_ten }} ({{ item.ly_do }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit"
+                                    formaction="{{ url_for('booking.reception_assign_ktv', lich_hen_id=lich_hen.id) }}"
+                                    class="btn btn-outline-primary w-100 rounded-pill">
+                                Phân công KTV
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit"
+                                    formaction="{{ url_for('booking.reception_confirm_appointment', lich_hen_id=lich_hen.id) }}"
+                                    class="btn btn-success w-100 rounded-pill fw-semibold">
+                                Xác nhận &amp; Gửi mail
+                            </button>
+                        </div>
+                    </form>
+
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <form method="post" action="{{ url_for('booking.reception_reject_appointment', lich_hen_id=lich_hen.id) }}" class="d-flex gap-2">
+                                <input type="text" name="ly_do_tu_choi" class="form-control form-control-sm" placeholder="Lý do từ chối (VD: Kín lịch / Trùng giờ)..." required>
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill text-nowrap">Từ chối lịch</button>
+                            </form>
+                        </div>
+                        <div class="col-md-5 text-md-end">
+                            <form method="post" action="{{ url_for('booking.cancel_appointment_view', lich_hen_id=lich_hen.id) }}">
+                                <input type="hidden" name="next" value="{{ url_for('booking.reception_appointment_detail', lich_hen_id=lich_hen.id) }}">
+                                <input type="hidden" name="ly_do" value="Hủy bởi lễ tân.">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill"
+                                        onclick="return confirm('Xác nhận hủy lịch hẹn {{ lich_hen.ma_lich_hen }}?');">
+                                    Hủy lịch hẹn
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card border-0 rounded-3 shadow-sm bg-white">
+                <div class="card-header bg-white fw-bold py-3">Lịch sử thông báo (GmailService &amp; Hệ thống)</div>
+                <div class="card-body">
+                    {% if lich_hen.thong_baos %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Kênh</th>
+                                    <th>Người nhận</th>
+                                    <th>Tiêu đề &amp; Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for tb in lich_hen.thong_baos|sort(attribute='thoi_gian_gui', reverse=True) %}
+                                <tr>
+                                    <td>{{ tb.thoi_gian_gui.strftime('%H:%M %d/%m/%Y') }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ tb.kenh }}</span></td>
+                                    <td>{{ tb.nguoi_nhan }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ tb.tieu_de }}</div>
+                                        <div class="text-muted">Trạng thái: <strong>{{ tb.trang_thai_gui }}</strong>
+                                            {% if tb.chi_tiet_loi %} &mdash; {{ tb.chi_tiet_loi }}{% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">Chưa có thông báo nào được gửi cho lịch hẹn này.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

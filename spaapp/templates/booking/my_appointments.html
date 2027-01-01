@@ -1,0 +1,112 @@
+{% extends 'layout/page.html' %}
+
+{% block title %}Lịch hẹn của tôi - Spa Thiên Đường{% endblock %}
+
+{% block page_badge %}
+    <span class="badge bg-danger rounded-pill px-3 py-2 mb-2">Khách hàng: {{ current_user.ho_ten }}</span>
+{% endblock %}
+{% block page_title %}Danh sách lịch hẹn của tôi{% endblock %}
+{% block page_actions %}
+    <a href="{{ url_for('booking.online_booking') }}" class="btn btn-danger rounded-pill px-4 fw-semibold">
+        + Đăng ký lịch mới
+    </a>
+{% endblock %}
+
+{% block page_body %}
+    {% if current_user.vai_tro != VaiTro.KHACH_HANG %}
+        <div class="alert alert-info rounded-3">
+            Bạn đang đăng nhập với vai trò <strong>{{ current_user.vai_tro.label }}</strong>.
+            {% if current_user.vai_tro in (VaiTro.LE_TAN, VaiTro.QUAN_LY) %}
+                Vui lòng truy cập <a href="{{ url_for('booking.reception_appointments') }}" class="alert-link">Quản lý lịch hẹn (Lễ tân)</a>.
+            {% elif current_user.vai_tro == VaiTro.KY_THUAT_VIEN %}
+                Vui lòng truy cập <a href="{{ url_for('booking.technician_schedule') }}" class="alert-link">Lịch phân công (Kỹ thuật viên)</a>.
+            {% endif %}
+        </div>
+    {% elif appointments %}
+        <div class="row g-4">
+            {% for lh in appointments %}
+            <div class="col-12">
+                <div class="card border-0 rounded-3 shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold fs-5 text-dark">{{ lh.ma_lich_hen }}</span>
+                            <span class="badge {{ lh.trang_thai.badge_class }} rounded-pill">{{ lh.trang_thai.label }}</span>
+                            <span class="badge bg-light text-dark border">{{ lh.hinh_thuc_dat.label }}</span>
+                        </div>
+                        <div class="text-muted small">
+                            Tạo lúc: {{ lh.ngay_tao.strftime('%H:%M %d/%m/%Y') }}
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="small text-muted">Thời gian hẹn</div>
+                                <div class="fw-semibold">
+                                    {{ lh.bat_dau.strftime('%H:%M') }} - {{ lh.ket_thuc.strftime('%H:%M') }}
+                                    ngày {{ lh.bat_dau.strftime('%d/%m/%Y') }}
+                                </div>
+                                <div class="small text-muted mt-2">Kỹ thuật viên phụ trách</div>
+                                <div class="fw-semibold">
+                                    {{ lh.ky_thuat_vien.ho_ten if lh.ky_thuat_vien else 'Chờ lễ tân phân công' }}
+                                </div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <div class="small text-muted mb-1">Dịch vụ đã chọn ({{ lh.tong_thoi_luong }} phút)</div>
+                                <ul class="list-unstyled mb-1 small">
+                                    {% for ct in lh.chi_tiets %}
+                                    <li>
+                                        &bull; <strong>{{ ct.dich_vu.ten_dich_vu if ct.dich_vu else 'Dịch vụ' }}</strong>
+                                        ({{ ct.thoi_luong_du_kien }} phút - {{ "{:,.0f}".format(ct.tinhTamTinh()) }}đ)
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                <div class="fw-bold text-danger">Tổng tạm tính: {{ "{:,.0f}".format(lh.tong_tam_tinh) }}đ</div>
+                                {% if lh.ghi_chu %}
+                                <div class="small text-muted mt-1">Ghi chú: {{ lh.ghi_chu }}</div>
+                                {% endif %}
+                                {% if lh.ly_do_tu_choi %}
+                                <div class="small text-danger mt-1">Lý do phản hồi: {{ lh.ly_do_tu_choi }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 d-flex flex-column justify-content-between align-items-md-end">
+                                {% if lh.co_the_huy %}
+                                <form method="post" action="{{ url_for('booking.cancel_appointment_view', lich_hen_id=lh.id) }}" class="w-100">
+                                    <input type="text" name="ly_do" class="form-control form-control-sm mb-2" placeholder="Lý do hủy (không bắt buộc)">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold"
+                                            onclick="return confirm('Bạn chắc chắn muốn hủy lịch hẹn {{ lh.ma_lich_hen }}?');">
+                                        Hủy lịch hẹn
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if lh.thong_baos %}
+                        <div class="mt-3 pt-3 border-top">
+                            <div class="small fw-semibold text-muted mb-1">Thông báo từ hệ thống</div>
+                            {% for tb in lh.thong_baos|sort(attribute='thoi_gian_gui', reverse=True) %}
+                            <div class="small text-muted">
+                                <span class="badge bg-light text-dark border">{{ tb.kenh }}</span>
+                                {{ tb.thoi_gian_gui.strftime('%H:%M %d/%m/%Y') }} &mdash; {{ tb.tieu_de }}
+                                <span class="text-success">({{ tb.trang_thai_gui }})</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card border-0 rounded-3 shadow-sm p-5 text-center bg-white">
+            <p class="text-muted mb-3">Bạn chưa có lịch hẹn nào.</p>
+            <div>
+                <a href="{{ url_for('booking.online_booking') }}" class="btn btn-danger rounded-pill px-4">Đặt lịch ngay</a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

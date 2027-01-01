@@ -1,0 +1,90 @@
+{% extends 'layout/page.html' %}
+
+{% block title %}Lịch phân công kỹ thuật viên - Spa Thiên Đường{% endblock %}
+
+{% block page_badge %}<span class="badge bg-info text-dark rounded-pill px-3 py-2 mb-2">Kỹ thuật viên: {{ current_user.ho_ten }}</span>{% endblock %}
+{% block page_title %}Lịch phân công phục vụ{% endblock %}
+{% block page_actions %}
+    <div class="badge bg-dark fs-6 px-3 py-2 rounded-pill">
+        Số khách trong ngày: {{ daily_count }} / {{ max_khach }}
+    </div>
+{% endblock %}
+
+{% block page_body %}
+    <form method="get" action="{{ url_for('booking.technician_schedule') }}" class="card border-0 rounded-3 shadow-sm p-3 mb-4 bg-white">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Lọc theo ngày</label>
+                <input type="date" name="date" value="{{ date_str }}" class="form-control">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-danger">Xem lịch</button>
+                <a href="{{ url_for('booking.technician_schedule') }}" class="btn btn-outline-secondary">Tất cả</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 rounded-3 shadow-sm overflow-hidden bg-white">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã lịch</th>
+                        <th>Thời gian</th>
+                        <th>Khách hàng</th>
+                        <th>Dịch vụ</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Cập nhật</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if appointments %}
+                        {% for lh in appointments %}
+                        <tr>
+                            <td class="fw-bold">{{ lh.ma_lich_hen }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ lh.bat_dau.strftime('%H:%M') }} - {{ lh.ket_thuc.strftime('%H:%M') }}</div>
+                                <div class="small text-muted">{{ lh.bat_dau.strftime('%d/%m/%Y') }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ lh.khach_hang.ho_ten }}</div>
+                                <div class="small text-muted">{{ lh.khach_hang.sdt }}</div>
+                            </td>
+                            <td class="small">
+                                {% for ct in lh.chi_tiets %}
+                                <div>&bull; {{ ct.dich_vu.ten_dich_vu if ct.dich_vu else '' }} ({{ ct.thoi_luong_du_kien }}p)</div>
+                                {% endfor %}
+                                {% if lh.ghi_chu %}
+                                <div class="text-muted">Ghi chú: {{ lh.ghi_chu }}</div>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge {{ lh.trang_thai.badge_class }} rounded-pill">{{ lh.trang_thai.label }}</span></td>
+                            <td class="text-end">
+                                {% if lh.trang_thai == TrangThaiLichHen.DA_XAC_NHAN %}
+                                <form method="post" action="{{ url_for('booking.update_progress_view', lich_hen_id=lh.id) }}" class="d-inline">
+                                    <input type="hidden" name="trang_thai" value="{{ TrangThaiLichHen.DANG_THUC_HIEN.value }}">
+                                    <input type="hidden" name="next" value="{{ url_for('booking.technician_schedule', date=date_str) }}">
+                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill">Bắt đầu</button>
+                                </form>
+                                {% elif lh.trang_thai == TrangThaiLichHen.DANG_THUC_HIEN %}
+                                <form method="post" action="{{ url_for('booking.update_progress_view', lich_hen_id=lh.id) }}" class="d-inline">
+                                    <input type="hidden" name="trang_thai" value="{{ TrangThaiLichHen.HOAN_THANH.value }}">
+                                    <input type="hidden" name="next" value="{{ url_for('booking.technician_schedule', date=date_str) }}">
+                                    <button type="submit" class="btn btn-sm btn-success rounded-pill">Hoàn thành</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Đã xong</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">Không có lịch phân công nào.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

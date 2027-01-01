@@ -1,0 +1,41 @@
+{% extends 'booking/form_base.html' %}
+
+{% block title %}Điều chỉnh lịch hẹn {{ lich_hen.ma_lich_hen }} - Spa Thiên Đường{% endblock %}
+{% block card_header_class %}bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center{% endblock %}
+
+{% block card_header %}
+    <div>
+        <span class="badge bg-warning text-dark rounded-pill mb-1">Điều chỉnh lịch hẹn</span>
+        <h4 class="fw-bold mb-0">{{ lich_hen.ma_lich_hen }} &mdash; {{ lich_hen.khach_hang.ho_ten }}</h4>
+    </div>
+    <a href="{{ url_for('booking.reception_appointment_detail', lich_hen_id=lich_hen.id) }}" class="btn btn-outline-light btn-sm rounded-pill">Quay lại</a>
+{% endblock %}
+
+{% block booking_intro %}
+    {% if lich_hen.ky_thuat_vien %}
+    <div class="alert alert-info small rounded-3">
+        Lịch hẹn hiện đang phân công kỹ thuật viên <strong>{{ lich_hen.ky_thuat_vien.ho_ten }}</strong>.
+        Khi thay đổi giờ hoặc dịch vụ, hệ thống sẽ kiểm tra lại trùng giờ và giới hạn khách/ngày của kỹ thuật viên này.
+    </div>
+    {% endif %}
+{% endblock %}
+
+{% block booking_form_action %}{{ url_for('booking.reception_edit_appointment', lich_hen_id=lich_hen.id) }}{% endblock %}
+
+{% block booking_fields %}
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Thời gian bắt đầu mới *</label>
+            <input type="datetime-local" name="thoi_gian" value="{{ time_value }}" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Ghi chú</label>
+            <input type="text" name="ghi_chu" value="{{ ghi_chu_value }}" class="form-control">
+        </div>
+    </div>
+{% endblock %}
+
+{% block booking_actions %}
+    <span></span>
+    <button type="submit" class="btn btn-danger rounded-pill px-5 fw-semibold">Lưu điều chỉnh</button>
+{% endblock %}

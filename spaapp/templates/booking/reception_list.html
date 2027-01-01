@@ -1,0 +1,140 @@
+{% extends 'layout/page.html' %}
+
+{% block title %}Quản lý lịch hẹn (Lễ tân) - Spa Thiên Đường{% endblock %}
+
+{% block page_badge %}<span class="badge bg-dark rounded-pill px-3 py-2 mb-2">Cổng Lễ tân</span>{% endblock %}
+{% block page_title %}Danh sách lịch hẹn{% endblock %}
+{% block page_actions %}
+    <a href="{{ url_for('booking.reception_walkin') }}" class="btn btn-danger rounded-pill px-4 fw-semibold">
+        + Đăng ký lịch tại quầy
+    </a>
+{% endblock %}
+
+{% block page_body %}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 rounded-3 shadow-sm p-3 bg-white">
+                <div class="small text-muted">Tổng lịch hẹn</div>
+                <div class="fs-3 fw-bold">{{ stats.total }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 rounded-3 shadow-sm p-3 bg-white">
+                <div class="small text-muted">Chờ xác nhận</div>
+                <div class="fs-3 fw-bold text-warning">{{ stats.pending }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 rounded-3 shadow-sm p-3 bg-white">
+                <div class="small text-muted">Đã xác nhận</div>
+                <div class="fs-3 fw-bold text-success">{{ stats.confirmed }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 rounded-3 shadow-sm p-3 bg-white">
+                <div class="small text-muted">Lịch hẹn hôm nay</div>
+                <div class="fs-3 fw-bold text-danger">{{ stats.today }}</div>
+            </div>
+        </div>
+    </div>
+
+    <form method="get" action="{{ url_for('booking.reception_appointments') }}" class="card border-0 rounded-3 shadow-sm p-3 mb-4 bg-white">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Tìm kiếm (Mã / Tên / SĐT)</label>
+                <input type="text" name="kw" value="{{ kw }}" class="form-control" placeholder="VD: LH0001, 0901...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Trạng thái</label>
+                <select name="status" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    {% for st in TrangThaiLichHen %}
+                    <option value="{{ st.value }}" {% if status == st.value %}selected{% endif %}>{{ st.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Hình thức</label>
+                <select name="booking_type" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    {% for ht in HinhThucDat %}
+                    <option value="{{ ht.value }}" {% if booking_type == ht.value %}selected{% endif %}>{{ ht.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Ngày hẹn</label>
+                <input type="date" name="date" value="{{ date_str }}" class="form-control">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-danger flex-grow-1">Lọc</button>
+                <a href="{{ url_for('booking.reception_appointments') }}" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 rounded-3 shadow-sm overflow-hidden bg-white">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã</th>
+                        <th>Khách hàng</th>
+                        <th>Thời gian</th>
+                        <th>Dịch vụ</th>
+                        <th>Hình thức</th>
+                        <th>Kỹ thuật viên</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if appointments %}
+                        {% for lh in appointments %}
+                        <tr>
+                            <td class="fw-bold">{{ lh.ma_lich_hen }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ lh.khach_hang.ho_ten }}</div>
+                                <div class="small text-muted">{{ lh.khach_hang.sdt }}</div>
+                            </td>
+                            <td>
+                                <div>{{ lh.bat_dau.strftime('%d/%m/%Y') }}</div>
+                                <div class="small text-muted">{{ lh.bat_dau.strftime('%H:%M') }} - {{ lh.ket_thuc.strftime('%H:%M') }}</div>
+                            </td>
+                            <td class="small">
+                                {% for ct in lh.chi_tiets %}
+                                    <div>&bull; {{ ct.dich_vu.ten_dich_vu if ct.dich_vu else '' }}</div>
+                                {% endfor %}
+                                <div class="fw-semibold text-danger">{{ "{:,.0f}".format(lh.tong_tam_tinh) }}đ</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ lh.hinh_thuc_dat.label }}</span></td>
+                            <td>
+                                {% if lh.ky_thuat_vien %}
+                                    <span class="fw-semibold">{{ lh.ky_thuat_vien.ho_ten }}</span>
+                                {% else %}
+                                    <span class="text-muted small fst-italic">Chưa phân công</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge {{ lh.trang_thai.badge_class }} rounded-pill">{{ lh.trang_thai.label }}</span></td>
+                            <td class="text-end">
+                                <a href="{{ url_for('booking.reception_appointment_detail', lich_hen_id=lh.id) }}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                    Xử lý / Chi tiết
+                                </a>
+                                {% if lh.co_the_dieu_chinh %}
+                                <a href="{{ url_for('booking.reception_edit_appointment', lich_hen_id=lh.id) }}" class="btn btn-sm btn-outline-secondary rounded-pill">
+                                    Điều chỉnh
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">Không có lịch hẹn nào khớp bộ lọc.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'layout/page.html' %}
+{% from 'layout/page.html' import render_flashes %}
+
+{% block page_header %}{% endblock %}
+{% block page_flashes %}{% endblock %}
+
+{% block page_body %}
+<div class="row justify-content-center g-4">
+    <div class="{% block card_col_class %}col-lg-9{% endblock %}">
+        <div class="card border-0 rounded-3 shadow-sm overflow-hidden">
+            <div class="card-header {% block card_header_class %}bg-danger text-white py-3 px-4{% endblock %}">
+                {% block card_header %}{% endblock %}
+            </div>
+            <div class="card-body {% block card_body_class %}p-4 bg-white{% endblock %}">
+                {{ render_flashes() }}
+                {% block card_body %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    {% block extra_columns %}{% endblock %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'booking/form_base.html' %}
+
+{% block title %}Đăng ký lịch online - Spa Thiên Đường{% endblock %}
+{% block card_header_class %}bg-danger bg-gradient text-white py-4 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2{% endblock %}
+{% block card_body_class %}p-4 p-md-5 bg-white{% endblock %}
+
+{% block card_header %}
+    <div>
+        <span class="badge bg-warning text-dark rounded-pill px-3 py-1 mb-2">Đăng ký lịch online</span>
+        <h3 class="fw-bold mb-1">Đặt lịch trải nghiệm dịch vụ</h3>
+        <p class="small mb-0">Chọn một hoặc nhiều dịch vụ và thời gian mong muốn — Lễ tân sẽ phân công kỹ thuật viên và gửi thông báo xác nhận.</p>
+    </div>
+    {% if current_user and current_user.vai_tro == VaiTro.KHACH_HANG %}
+        <a href="{{ url_for('booking.my_appointments') }}" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold">
+            Xem lịch hẹn của tôi
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block booking_intro %}
+    {% if created_code and not current_user %}
+    <div class="alert alert-info rounded-3">
+        Mã lịch hẹn của bạn là <strong>{{ created_code }}</strong>.
+        Bạn có thể <a href="{{ url_for('auth.login') }}" class="alert-link">đăng nhập</a> hoặc
+        <a href="{{ url_for('auth.register') }}" class="alert-link">đăng ký tài khoản với cùng số điện thoại</a> để theo dõi và hủy lịch hẹn bất cứ lúc nào.
+    </div>
+    {% endif %}
+{% endblock %}
+
+{% block booking_form_action %}{{ url_for('booking.online_booking') }}{% endblock %}
+
+{% block booking_fields %}
+    <div class="row g-3 mb-4">
+        {% if current_user and current_user.vai_tro == VaiTro.KHACH_HANG %}
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Khách hàng</label>
+            <input type="text" class="form-control bg-light" value="{{ current_user.ho_ten }}" readonly>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Số điện thoại</label>
+            <input type="text" class="form-control bg-light" value="{{ current_user.sdt }}" readonly>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Email nhận xác nhận</label>
+            <input type="email" name="email" value="{{ current_user.email or '' }}" class="form-control" placeholder="email@example.com">
+        </div>
+        {% else %}
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Họ và tên *</label>
+            <input type="text" name="ten_khach" value="{{ form.get('ten_khach', '') }}" class="form-control" placeholder="VD: Trần Thu Hằng" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Số điện thoại *</label>
+            <input type="text" name="sdt" value="{{ form.get('sdt', '') }}" class="form-control" placeholder="VD: 0901234567" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Email nhận xác nhận</label>
+            <input type="email" name="email" value="{{ form.get('email', '') }}" class="form-control" placeholder="email@example.com">
+        </div>
+        {% endif %}
+
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Chọn thời gian bắt đầu *</label>
+            <input type="datetime-local" name="thoi_gian" value="{{ form.get('thoi_gian', '') }}" min="{{ min_datetime }}" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold">Ghi chú (tình trạng da / yêu cầu)</label>
+            <input type="text" name="ghi_chu" value="{{ form.get('ghi_chu', '') }}" class="form-control" placeholder="VD: Da nhạy cảm, thích phòng yên tĩnh...">
+        </div>
+    </div>
+{% endblock %}
+
+{% block booking_actions %}
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary rounded-pill px-4">Quay lại trang chủ</a>
+    <button type="submit" class="btn btn-danger btn-lg rounded-pill px-5 fw-semibold">Xác nhận gửi đặt lịch</button>
+{% endblock %}

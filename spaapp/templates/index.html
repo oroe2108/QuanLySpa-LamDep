@@ -41,7 +41,7 @@
                             <span class="small text-muted">Thời lượng: <strong>{{ s.thoi_luong }} phút</strong></span>
                             <span class="fs-5 fw-bold text-danger">{{ "{:,.0f}".format(s.gia) }}đ</span>
                         </div>
-                        <a href="#booking" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">Chọn đặt lịch</a>
+                        <a href="{{ url_for('booking.online_booking', service_id=s.id) }}" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">Chọn đặt lịch</a>
                     </div>
                 </div>
             </div>
@@ -79,29 +79,37 @@
                     </div>
 
                     <div class="card-body p-4 p-md-5 bg-white">
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show rounded-3" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        {% endwith %}
                         {% if booking_msg %}
                             <div class="alert alert-success rounded-3">{{ booking_msg }}</div>
                         {% endif %}
 
-                        <form method="post" action="/#booking">
+                        <form method="post" action="{{ url_for('booking.quick_online_booking') }}">
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Họ và tên</label>
-                                    <input type="text" name="ten_khach" class="form-control" placeholder="VD: Trần Thu Hằng" required>
+                                    <input type="text" name="ten_khach" value="{{ current_user.ho_ten if current_user and current_user.vai_tro == VaiTro.KHACH_HANG else '' }}" class="form-control" placeholder="VD: Trần Thu Hằng" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Số điện thoại</label>
-                                    <input type="text" name="sdt" class="form-control" placeholder="VD: 0901 234 567" required>
+                                    <input type="text" name="sdt" value="{{ current_user.sdt if current_user and current_user.vai_tro == VaiTro.KHACH_HANG else '' }}" class="form-control" placeholder="VD: 0901 234 567" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Email nhận xác nhận</label>
-                                    <input type="email" name="email" class="form-control" placeholder="email@example.com">
+                                    <input type="email" name="email" value="{{ current_user.email or '' if current_user and current_user.vai_tro == VaiTro.KHACH_HANG else '' }}" class="form-control" placeholder="email@example.com">
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Dịch vụ mong muốn</label>
                                     <select name="dich_vu" class="form-select" required>
                                         {% for s in all_services %}
-                                            <option value="{{ s.ten_dich_vu }}">{{ s.ma_dich_vu }} - {{ s.ten_dich_vu }} ({{ "{:,.0f}".format(s.gia) }}đ)</option>
+                                            <option value="{{ s.id }}">{{ s.dich_vu_id }} - {{ s.ten_dich_vu }} ({{ s.thoi_luong }}p - {{ "{:,.0f}".format(s.gia) }}đ)</option>
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -113,8 +121,9 @@
                                     <label class="form-label fw-semibold">Ghi chú (tình trạng da / yêu cầu)</label>
                                     <input type="text" name="ghi_chu" class="form-control" placeholder="VD: Da nhạy cảm...">
                                 </div>
-                                <div class="col-12 text-center mt-4">
+                                <div class="col-12 text-center mt-4 d-flex justify-content-center gap-2 flex-wrap">
                                     <button type="submit" class="btn btn-danger btn-lg rounded-pill px-5 fw-semibold">Gửi yêu cầu đặt lịch</button>
+                                    <a href="{{ url_for('booking.online_booking') }}" class="btn btn-outline-danger btn-lg rounded-pill px-4 fw-semibold">Đặt nhiều dịch vụ</a>
                                 </div>
                             </div>
                         </form>
